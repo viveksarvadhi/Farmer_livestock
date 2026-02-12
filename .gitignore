@@ -1,0 +1,6 @@
+# Firebase service account
+firebaseServiceAccount.json
+backend/firebaseServiceAccount.json
+
+# macOS
+.DS_Store
