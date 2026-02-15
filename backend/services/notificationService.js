@@ -15,6 +15,36 @@ async function sendPushNotification(token, title, body, data = {}, farmerId = nu
       body,
     },
     data: data,
+    android: {
+      priority: 'high',
+      ttl: 86400000, // 24 hours - keep notification alive
+      notification: {
+        channelId: data.type === 'weather_alert' ? 'weather-alerts' : 'default',
+        priority: 'max',
+        visibility: 'public', // Show full content on lock screen/AOD
+        defaultSound: true,
+        defaultVibrateTimings: true,
+        defaultLightSettings: true,
+        sticky: true, // Persistent notification - stays on AOD
+        tag: data.type === 'weather_alert' ? 'weather_alert_latest' : undefined,
+        notificationCount: 1,
+        color: '#FF9800', // Orange color for weather alerts (shows as accent on AOD)
+        icon: 'notification_icon', // Default notification icon
+      },
+    },
+    apns: {
+      payload: {
+        aps: {
+          alert: {
+            title,
+            body,
+          },
+          sound: 'default',
+          badge: 1,
+          'interruption-level': 'time-sensitive',
+        },
+      },
+    },
   };
 
   try {

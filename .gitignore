@@ -2,5 +2,14 @@
 firebaseServiceAccount.json
 backend/firebaseServiceAccount.json
 
+# Environment files
+.env
+backend/.env
+frontend/.env
+frontend/my-app/.env
+
+# Uploads
+backend/uploads/
+
 # macOS
 .DS_Store

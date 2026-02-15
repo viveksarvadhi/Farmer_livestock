@@ -1,6 +1,6 @@
 const { Farmer, Admin } = require('../models');
 const { Op } = require('sequelize');
-const { hashPassword, comparePassword, generateToken } = require('../utils/authUtils');
+const { hashPassword, comparePassword, generateToken, generateRefreshToken, verifyRefreshToken } = require('../utils/authUtils');
 const fs = require('fs');
 
 const register = async (req, res) => {
@@ -44,11 +44,13 @@ const register = async (req, res) => {
         delete farmerData.passwordHash;
 
         const token = generateToken({ id: farmer.id, role: 'farmer' });
+        const       refreshToken = generateRefreshToken({ id: farmer.id, role: 'farmer' });
 
         res.status(201).json({
             success: true,
             message: 'Farmer registered successfully',
             token,
+            refreshToken,
             farmer: farmerData
         });
 
@@ -83,11 +85,13 @@ const login = async (req, res) => {
             const isMatch = await comparePassword(password, farmer.passwordHash);
             if (isMatch) {
                 const token = generateToken({ id: farmer.id, role: 'farmer' });
+                const refreshToken = generateRefreshToken({ id: farmer.id, role: 'farmer' });
                 const farmerData = farmer.toJSON();
                 delete farmerData.passwordHash;
                 return res.json({
                     success: true,
                     token,
+                    refreshToken,
                     farmer: { ...farmerData, role: 'farmer' }
                 });
             }
@@ -107,9 +111,11 @@ const login = async (req, res) => {
             const isMatch = await comparePassword(password, admin.passwordHash);
             if (isMatch) {
                 const token = generateToken({ id: admin.id, role: 'admin' });
+                const refreshToken = generateRefreshToken({ id: admin.id, role: 'admin' });
                 return res.json({
                     success: true,
                     token,
+                    refreshToken,
                     farmer: { id: admin.id, name: admin.name || admin.username || admin.email || 'Admin', role: 'admin' } // Sending as 'farmer' key to match frontend expectation for now, or update frontend to use 'user'
                 });
             }
@@ -151,10 +157,12 @@ const adminLogin = async (req, res) => {
         }
 
         const token = generateToken({ id: admin.id, role: 'admin' });
+        const refreshToken = generateRefreshToken({ id: admin.id, role: 'admin' });
 
         res.json({
             success: true,
             token,
+            refreshToken,
             admin: { id: admin.id, username: admin.username }
         });
 
@@ -164,4 +172,28 @@ const adminLogin = async (req, res) => {
     }
 }
 
-module.exports = { register, login, adminLogin };
+const refreshAccessToken = async (req, res) => {
+    try {
+        const { refreshToken } = req.body;
+
+        if (!refreshToken) {
+            return res.status(401).json({ success: false, message: 'Refresh token required' });
+        }
+
+        // Verify refresh token
+        const decoded = verifyRefreshToken(refreshToken);
+
+        // Generate new access token
+        const newToken = generateToken({ id: decoded.id, role: decoded.role });
+
+        res.json({
+            success: true,
+            token: newToken
+        });
+    } catch (error) {
+        console.error('Token refresh error:', error);
+        return res.status(401).json({ success: false, message: 'Invalid or expired refresh token' });
+    }
+};
+
+module.exports = { register, login, adminLogin, refreshAccessToken };
